@@ -1436,7 +1436,7 @@ function syAtk(sp,tgt,hit){
  const pt=sp.pt||0,tn=TYPES[tgt.t].name,gone=()=>board[idx(tgt.x,tgt.y)]!==tgt;let m="";
  if(pt===1){if(hit)m+=damage(tgt)+". ";if(!gone())m+=syPush(sp,tgt);return m;}
  if(!hit){if(typeof fxAdd==="function")fxAdd(tgt.x,tgt.y,sz(tgt.t),"miss");return "errou.";}
- if(pt===4){tgt.fish=1;return tn+" virou peixe e perde o próximo turno.";}
+ if(pt===4){tgt.fish=window.FISH2?2:1;return tn+(window.FISH2?" virou peixe e perde os próximos 2 turnos.":" virou peixe e perde o próximo turno.");}
  if(pt===5&&tgt.t!=="undead"&&!TYPES[tgt.t].champ&&!TYPES[tgt.t].summon&&!TYPES[tgt.t].onDeath&&tgt.hp<=1){tgt.o=turn;delete tgt.ctrl;tgt.mv=0;return tn+" foi absorvido pelo time do Syphrus.";}
  m=damage(tgt)+".";
  if(pt===6&&gone()&&sp.hp<3){sp.hp++;fxAdd(sp.x,sp.y,sz(sp.t),"heal");m+=" Syphrus recuperou 1 vida ("+sp.hp+").";}
@@ -1491,7 +1491,7 @@ function syEnd(){const ending=turn;
   p.fk=(p.fk||0)+1;const need=Math.max(1,5-3*p.fk)-punOn(),r=rollDie(),hit=r>=Math.max(1,need);
   let m=NAMES[ending]+": "+TYPES[p.t].name+" ficou na barreira de fogo ("+r+") – ";m+=hit?damage(p)+".":"saiu ileso.";log(m);});}
  else board.forEach(p=>{if(p&&!p.obs){p.fs=0;p.fk=0;}});
- board.forEach(p=>{if(p&&!p.obs&&p.fish&&p.o===ending)p.fish=0;});
+ board.forEach(p=>{if(p&&!p.obs&&p.fish&&p.o===ending)p.fish=Math.max(0,p.fish-1);});
  fires.forEach(f=>f.left--);fires=fires.filter(f=>f.left>0);syM=null;}
 function syUI(sp){const P=$("syP");if(!P)return;
  if(!(sp&&sp.t==="syphrus"&&!over&&!isAI(turn)&&sp.o===turn)){P.hidden=true;return;}
@@ -1606,7 +1606,10 @@ function mHuman(){return MP&&MP.vs[MP.turn]==="h"&&!(MP.net&&mapB);}
 
 // ---------- Composições de time ----------
 const TEAMS={A:[3,6,2],B:[3,9,1],C:[3,12,0],D:[2,9,2],E:[2,11,1],F:[2,14,0],G:[1,11,2],H:[1,13,1],I:[1,15,0],J:[0,13,2],K:[0,15,1],L:[0,17,0],M:[0,5,5],N:[5,0,3]},TK=Object.keys(TEAMS);
-let cmTeam={1:"A",2:"A"},cmTeamOpen={1:false,2:false};
+let cmTeam={1:"A",2:"A"},cmTeamOpen={1:false,2:false},cmTeamSet={1:false,2:false},cmChOpen={1:false,2:false},cmStOpen={1:false,2:false};
+function cmPick(o,lb,cur,list,open,tog,set){const row=(l,i)=>{const d=document.createElement("div");d.className="row";const s=document.createElement("span");s.className="leg";s.textContent=l;d.appendChild(s);i.forEach(x=>d.appendChild(x));o.appendChild(d);};
+ row(lb,[btn(cur+(open?" ▴":" ▾"),open,tog)]);
+ if(open){const d=document.createElement("div");d.className="row";d.style.cssText="gap:4px;margin:-2px 0 6px";list.forEach(([v,t,on])=>{const b=btn(t,on,()=>set(v));b.style.cssText="padding:3px 8px;font-size:.8rem";d.appendChild(b);});o.appendChild(d);}}
 const teamU=k=>({archer:TEAMS[k][0],soldier:TEAMS[k][1],guardian:TEAMS[k][2]});
 const teamTxt=k=>k+" · "+TEAMS[k][0]+"🏹 "+TEAMS[k][1]+"⚔ "+TEAMS[k][2]+"🛡 ("+(TEAMS[k][0]+TEAMS[k][1]+TEAMS[k][2])+")";
 function teamPick(o,v){
@@ -1633,12 +1636,13 @@ function renderClassicOpts(){
   [1,2].forEach(p=>{
   if(cmOpp==="net"&&p!==cmColor)return;
   const bot=cmOpp==="bb"||(cmOpp==="bot"&&cmColor!==p);
-  row("Campeão "+NAMES[p]+(bot?" (bot)":"")+":",[["","Aleatório"]].concat(ks.map(k=>[k,TYPES[k].name])).map(([v,t])=>btn(t,cmChamp[p]===v,()=>{cmChamp[p]=v;render();})));
-  if(cmTeam[p]==="ia"&&!bot)cmTeam[p]="A";
+  cmPick(o,"Campeão "+NAMES[p]+(bot?" (bot)":"")+":",cmChamp[p]?TYPES[cmChamp[p]].name:"Aleatório",[["","Aleatório"]].concat(ks.map(k=>[k,TYPES[k].name])).map(([v,t])=>[v,t,cmChamp[p]===v]),cmChOpen[p],()=>{cmChOpen[p]=!cmChOpen[p];render();},v=>{cmChamp[p]=v;cmChOpen[p]=false;render();});
+  if(cmTeam[p]==="ia"&&!bot){cmTeam[p]="A";cmTeamSet[p]=false;}
+  if(bot&&!cmTeamSet[p])cmTeam[p]="ia";
   const cur=TEAMS[cmTeam[p]]?teamTxt(cmTeam[p]):cmTeam[p]==="rnd"?"Aleatório":"IA define";
   row("Exército base "+NAMES[p]+":",[btn(cur+(cmTeamOpen[p]?" ▴":" ▾"),cmTeamOpen[p],()=>{cmTeamOpen[p]=!cmTeamOpen[p];render();})]);
   if(cmTeamOpen[p]){const d=document.createElement("div");d.className="row";d.style.cssText="gap:4px;margin:-2px 0 6px";
-   TK.map(k=>[k,teamTxt(k)]).concat([["rnd","Aleatório"]],bot?[["ia","IA define (campeões)"]]:[]).forEach(([v,t])=>{const b=btn(t,cmTeam[p]===v,()=>{cmTeam[p]=v;cmTeamOpen[p]=false;render();});b.style.cssText="padding:3px 8px;font-size:.8rem";d.appendChild(b);});
+   TK.map(k=>[k,teamTxt(k)]).concat([["rnd","Aleatório"]],bot?[["ia","IA define (campeões)"]]:[]).forEach(([v,t])=>{const b=btn(t,cmTeam[p]===v,()=>{cmTeam[p]=v;cmTeamSet[p]=true;cmTeamOpen[p]=false;render();});b.style.cssText="padding:3px 8px;font-size:.8rem";d.appendChild(b);});
    o.appendChild(d);}
  });
 }
@@ -1646,7 +1650,8 @@ function renderClassicOpts2(){
  const o=$("clOpts");
  const row=(lb,items)=>{const d=document.createElement("div");d.className="row";const s=document.createElement("span");s.className="leg";s.textContent=lb;d.appendChild(s);items.forEach(i=>d.appendChild(i));o.appendChild(d);};
  if(cmOpp==="bb"){
-  [1,2].forEach(p=>row("Estratégia "+NAMES[p]+" (bot):",[["","Aprendiz (aprende com as estatísticas)"],["rnd","Aleatória"]].concat(STK.map(k=>[k,STRATS[k]])).map(([v,t])=>btn(t,cmStrat[p]===v,()=>{cmStrat[p]=v;render();}))));
+  [1,2].forEach(p=>{const L=[["","Aprendiz (aprende com as estatísticas)"],["rnd","Aleatória"]].concat(STK.map(k=>[k,STRATS[k]]));
+   cmPick(o,"Estratégia "+NAMES[p]+" (bot):",(L.find(x=>x[0]===cmStrat[p])||L[0])[1],L.map(([v,t])=>[v,t,cmStrat[p]===v]),cmStOpen[p],()=>{cmStOpen[p]=!cmStOpen[p];render();},v=>{cmStrat[p]=v;cmStOpen[p]=false;render();});});
   row("Simulação rápida:",[10,50,200,1000,10000].map(n=>btn(n+" partidas",cmN===n,()=>{cmN=n;render();})));
   const go=btn(SIM?"Cancelar simulação":"Simular "+cmN+" partidas (sem animação)",false,()=>{if(SIM)SIM.cancel=true;else clsSim(cmN);});
   if(typeof lrnOpen==="function")o.appendChild(btn("Exportar aprendizado",false,lrnOpen));
@@ -2084,9 +2089,19 @@ function mapBotChoose(o){
     return -Math.abs(MDIST[n][fr.n]-1)*20-(n===fr.n?30:0);}}
   const role=(g.r==="c"&&!P.campUsed[o])?"c":(g.r==="d"&&!fight)?"d":"a",en=E.filter(e=>e.n===n);
   if(role==="c")return en.length?(n===own?700:-500):(n===cN?3000:-MDIST[n][cN]*50);
-  if(atBase){
+  let mode="home";
+  if(atBase&&MDIST[g.n][own]>7){
+   // cada ataque à base acerta 50% (1 vida): ~2 turnos por vida; usa margem de segurança
+   const tF=Math.ceil(P.bhp[o]*1.6),back=Math.ceil(MDIST[g.n][own]/6),race=Math.ceil(MDIST[g.n][foe]/6)+Math.ceil(P.bhp[3-o]*1.6);
+   const objs=[[okE(g),MAPD.o.E],[okB(g),MAPD.o.B],[okD(g),MAPD.o.D],[okA(g),MAPD.o.A]].filter(x=>x[0]).map(x=>x[1]);
+   const eta=objs.length?Math.min(...objs.map(nd=>Math.ceil(MDIST[g.n][nd]/6)+3+Math.ceil(MDIST[nd][own]/6))):99;
+   // segue o objetivo só se der tempo de concluí-lo e ainda voltar; corre para a base inimiga se voltar não adianta ou se ganha a corrida
+   if(race<tF||back>tF)mode="foe";else if(objs.length&&eta<tF)mode="obj";}
+  if(atBase&&mode==="home"){
    if(n===own&&en.length)return 900;
-   if(MDIST[g.n][own]<=7)return n===own?900:-MDIST[n][own]*40;
+   return n===own?900:-MDIST[n][own]*40;}
+  if(atBase&&mode==="foe"){
+   if(n===own&&en.length)return 900;
    if(n===foe)return en.length?3000:5000;
    return -MDIST[n][foe]*40;}
   if(n===foe&&en.length)return fight?5000:-600;
@@ -2094,7 +2109,7 @@ function mapBotChoose(o){
    if(role==="d"&&MDIST[n][own]>3)return -500;
    const at=(rush&&MDIST[n][own]<=6)||home?Math.min(atkT,1.0):atkT;
    if(r>=at)return 400+40*r;if(r>=holdT&&role==="a")return 60*r;return -500;}
-  if(baseHit&&!(n===MAPD.o.A&&!P.giant.dead)&&!(n===MAPD.o.B&&!P.fort.dead)&&!(n===MAPD.o.D&&!P.dragon.dead)&&!(n===MAPD.o.E&&!P.hunt.dead)&&n!==foe)return n===own?900:-MDIST[n][own]*60;
+  if(baseHit&&mode!=="obj"&&!(n===MAPD.o.A&&!P.giant.dead)&&!(n===MAPD.o.B&&!P.fort.dead)&&!(n===MAPD.o.D&&!P.dragon.dead)&&!(n===MAPD.o.E&&!P.hunt.dead)&&n!==foe)return n===own?900:-MDIST[n][own]*60;
   if(n===MAPD.o.A&&!P.giant.dead)return role==="a"&&okA(g)&&threat<=defS?(g.toA?300:200):-800;
   if(n===MAPD.o.B&&!P.fort.dead)return role==="a"&&okB(g)&&(g.c==="muntasir"||threat<=defS)?(g.c==="muntasir"?700:320):-800;
   if(n===MAPD.o.D&&!P.dragon.dead)return role==="a"&&okD(g)?(S==="obj"?450:350):-800;
@@ -2249,6 +2264,7 @@ function mapBattleDone(){
  const keepEnd=!window.FAST&&foc==="board"&&MP.vs[1]!=="b"?{id:-1,node:B.node,gs:[],reserve:[],snap:snap(),seen:true,hs:heartSpot,ended:true,w}:null;
  let und=0,uk=(B.comp[w]&&B.comp[w].uni)||0,uni=0;
  board.forEach((p,i)=>{if(p&&!p.obs&&i===idx(p.x,p.y)&&p.o===w&&p.t==="undead")und++;});
+ if(window.NOUND)und=0;
  board.forEach((p,i)=>{if(!p||p.obs||i!==idx(p.x,p.y)||p.o!==w||p.u||p.t==="undead")return;
   const t=p.t==="scythianF"?"scythian":p.t;if(TYPES[t].champ){c=t;hpC=p.hp;}else if(u[t]!==undefined)u[t]++;else if(t==="unicorn"&&uk>0){uk--;uni++;}else u.soldier++;});
  if(c)MP.chp[w]=Math.max(1,hpC);else if(B.comp[w].c){MP.chp[w]=0;MP.cdead[w]=true;}
