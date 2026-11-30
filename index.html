@@ -4028,6 +4028,7 @@ function lrnOpen(){
    try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}
   }else if(P){
    await cloudSave();
+   return;
   }
   sync="cloud";syncMsg="";
  }
@@ -4075,6 +4076,7 @@ function lrnOpen(){
   refresh();
  }
  async function authLogin(){
+  if(authBusy)return;
   if(!authClient){authError="Conexão com o Supabase indisponível.";refresh();return;}
   const email=authEmail.trim(),password=authPassword;
   if(!email||!password){authError="Informe e-mail e senha.";refresh();return;}
@@ -4088,6 +4090,7 @@ function lrnOpen(){
   authBusy=false;refresh();
  }
  async function authRegister(){
+  if(authBusy)return;
   if(!authClient){authError="Conexão com o Supabase indisponível.";refresh();return;}
   const email=authEmail.trim(),password=authPassword;
   if(!email||password.length<6){authError="Informe um e-mail válido e uma senha com pelo menos 6 caracteres.";refresh();return;}
@@ -4153,7 +4156,7 @@ function lrnOpen(){
   if(view==="io")return io(card);
   if(view==="auth")return authForm(card);
   const S=stats();
-  card.append(h("div",{class:"pHd"},h("span",{class:"pAv",text:P.av}),h("div",null,h("b",{class:"pNm","data-notr":"1",text:P.name}),h("div",{class:"pSy",text:authUser?"☁ Conta: "+authUser.email:(sync==="error"?(syncMsg||"⚠ Erro de sincronização"):"💾 Perfil local — não sincronizado")}))));
+  card.append(h("div",{class:"pHd"},h("span",{class:"pAv",text:P.av}),h("div",null,h("b",{class:"pNm","data-notr":"1",text:P.name}),h("div",{class:"pSy",text:authUser?(sync==="error"?(syncMsg||"⚠ Erro de sincronização"):"☁ Conta: "+authUser.email):(sync==="error"?(syncMsg||"⚠ Erro de sincronização"):"💾 Perfil local — não sincronizado")}))));
   card.append(h("div",{class:"pGr"},cell(S.n,"Partidas"),cell(S.w,"Vitórias"),cell(S.d,"Empates"),cell(S.l,"Derrotas"),cell(pct(S.w,S.n),"Vitória %")));
   if(!S.n){card.append(h("p",{class:"pHint",text:"Jogue contra o bot ou numa sala online para as estatísticas aparecerem aqui."}));}
   else{
@@ -4193,9 +4196,9 @@ function lrnOpen(){
   const msg=h("p",{class:"pHint",text:authError||syncMsg||"Use uma conta individual para levar seu perfil e suas partidas para outros dispositivos."});
   const act=async()=>{authEmail=email.value;authPassword=pass.value;await(authMode==="login"?authLogin():authRegister());};
   card.append(h("h3",{text:authMode==="login"?"Entrar na sua conta":"Criar conta"}),h("p",{class:"pHint",text:"Cada jogador terá um perfil separado, vinculado à própria conta."}),email,pass,
-   h("div",{class:"pBt"},h("button",{type:"button",class:"pOk",disabled:authBusy,onclick:act,text:authBusy?"Aguarde…":(authMode==="login"?"Entrar":"Criar conta")}),
-    h("button",{type:"button",disabled:authBusy,onclick:()=>{authMode=authMode==="login"?"register":"login";authError="";refresh();},text:authMode==="login"?"Criar nova conta":"Já tenho conta"}),
-    h("button",{type:"button",disabled:authBusy,onclick:authGoogle,text:"Continuar com Google"})),
+   h("div",{class:"pBt"},h("button",{type:"button",class:"pOk",onclick:act,text:authBusy?"Aguarde…":(authMode==="login"?"Entrar":"Criar conta")}),
+    h("button",{type:"button",onclick:()=>{authMode=authMode==="login"?"register":"login";authError="";refresh();},text:authMode==="login"?"Criar nova conta":"Já tenho conta"}),
+    h("button",{type:"button",onclick:authGoogle,text:"Continuar com Google"})),
    msg,h("p",{class:"pHint",text:"O login Google exige que o provedor Google esteja ativado no painel do Supabase."}),
    h("div",{class:"pBt"},h("button",{type:"button",onclick:()=>{view=P?"main":"edit";refresh();},text:"Voltar"})));
  }
