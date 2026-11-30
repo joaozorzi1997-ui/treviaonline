@@ -106,7 +106,7 @@
       if (!global.supabase || !global.supabase.createClient) await loadScript(cfg().supabaseJsUrl || DEFAULT_SUPABASE_JS);
       if (!global.supabase || !global.supabase.createClient) throw fail("load-failed", "supabase-js indisponível");
       return global.supabase.createClient(cfg().supabaseUrl, cfg().supabaseAnonKey, {
-        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
         realtime: { params: { eventsPerSecond: 20 } }
       });
     })();
@@ -256,6 +256,7 @@
   global.TreviaRoom = {
     version: "1.1.0",
     isConfigured: isConfigured,
+    getClient: getClient,
     generateCode: generateCode,
     parseCode: parseCode,
     buildLink: buildLink,
