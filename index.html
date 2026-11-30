@@ -3991,7 +3991,7 @@ function lrnOpen(){
 })();
 
 
-// ===== Perfil do jogador: nome + avatar + estatísticas (neste navegador e, se possível, na conta Claude) =====
+// ===== Perfil do jogador: conta individual + nome, avatar e estatísticas =====
 (function(){
  const KEY="trvProfile1",AVS=["🙂","😎","🧙","🛡️","🏹","⚔️","🐉","🦁","🐺","👑","🦊","💀"],MAXG=20;
  let P=null,authClient=null,authUser=null,saving=false,dirty=false,sync="local",syncMsg="",authError="",authEmail="",authPassword="",authBusy=false,authMode="login",rec=null,modal=null,view="main";
@@ -4142,7 +4142,8 @@ function lrnOpen(){
  function refresh(){chip();if(!modal||modal.hidden)return;modal.textContent="";const card=h("div",{class:"pCard"});modal.appendChild(card);
   card.append(h("button",{class:"pX",type:"button",title:"Fechar",onclick:close,text:"×"}));
   if(!P||view==="edit")return form(card);
-  if(view==="io")return io(card);\n  if(view==="auth")return authForm(card);
+  if(view==="io")return io(card);
+  if(view==="auth")return authForm(card);
   const S=stats();
   card.append(h("div",{class:"pHd"},h("span",{class:"pAv",text:P.av}),h("div",null,h("b",{class:"pNm","data-notr":"1",text:P.name}),h("div",{class:"pSy",text:authUser?"☁ Conta: "+authUser.email:(sync==="error"?(syncMsg||"⚠ Erro de sincronização"):"💾 Perfil local — não sincronizado")}))));
   card.append(h("div",{class:"pGr"},cell(S.n,"Partidas"),cell(S.w,"Vitórias"),cell(S.d,"Empates"),cell(S.l,"Derrotas"),cell(pct(S.w,S.n),"Vitória %")));
@@ -4172,7 +4173,8 @@ function lrnOpen(){
    h("div",{class:"pBt"},h("button",{type:"button",class:"pOk",onclick:()=>{const n=inp.value.trim().slice(0,20);if(!n){inp.focus();return;}
      if(!P)P={id:Math.random().toString(36).slice(2)+now().toString(36),name:n,av,created:now(),u:now(),g:[]};else{P.name=n;P.av=av;P.u=now();}
      view="main";persist();refresh();},text:P?"Salvar":"Criar perfil"}),P?h("button",{type:"button",onclick:()=>{view="main";refresh();},text:"Cancelar"}):null),
-   h("p",{class:"pHint",text:sync==="cloud"?"☁ Sincronizado com a sua conta Claude.":"Sem conta Claude disponível: o perfil fica salvo só neste navegador."}));
+   h("p",{class:"pHint",text:authUser?"☁ Perfil vinculado à sua conta.":(syncMsg||"Perfil local. Entre ou crie uma conta para sincronizar entre dispositivos.")}),
+   !authUser?h("button",{type:"button",onclick:()=>{view="auth";authError="";refresh();},text:"Entrar / criar conta"}):null);
   paint();setTimeout(()=>inp.focus(),30);
  }
  function authForm(card){
