@@ -254,7 +254,7 @@
   }
 
   global.TreviaRoom = {
-    version: "1.1.0",
+    version: "1.2.0",
     isConfigured: isConfigured,
     getClient: getClient,
     generateCode: generateCode,
