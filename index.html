@@ -3998,7 +3998,16 @@ function lrnOpen(){
  try{const s=localStorage.getItem(KEY);if(s)P=JSON.parse(s);}catch(e){P=null;}
  const ok=p=>p&&typeof p==="object"&&typeof p.name==="string"&&Array.isArray(p.g);
  if(!ok(P))P=null;
+ if(P&&!P.totals)P.totals=statsFrom(P.g);
  const now=()=>Date.now();
+ function addStat(S,x){
+  S.n++;
+  if(x.r==="w"||x.r==="d"||x.r==="l")S[x.r]++;
+  const k=x.m+x.o,mo=S.mo[k]||(S.mo[k]={n:0,w:0});mo.n++;if(x.r==="w")mo.w++;
+  if(x.c){const ch=S.ch[x.c]||(S.ch[x.c]={n:0,w:0});ch.n++;if(x.r==="w")ch.w++;}
+ }
+ function statsFrom(g){const S={n:0,w:0,d:0,l:0,mo:{},ch:{}};(g||[]).forEach(x=>addStat(S,x));return S;}
+
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}cloudSave();}
  function merge(a,b){ // une partidas por id; nome/avatar do mais recente
   const m=new Map();[...(a.g||[]),...(b.g||[])].forEach(x=>{if(x&&x.i&&!m.has(x.i))m.set(x.i,x);});
@@ -4014,6 +4023,7 @@ function lrnOpen(){
   if(q.data&&ok(q.data.profile)){
    P=q.data.profile;
    if(!Array.isArray(P.g))P.g=[];
+   if(!P.totals)P.totals=statsFrom(P.g);
    P.g=P.g.slice(0,MAXG);
    try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}
   }else if(P){
@@ -4101,6 +4111,7 @@ function lrnOpen(){
  // ---- registro de partidas ----
  function record(g){
   if(!P)return;g.i=now().toString(36)+Math.random().toString(36).slice(2,6);g.t=now();
+  P.totals=P.totals||statsFrom(P.g);addStat(P.totals,g);
   P.g.unshift(g);if(P.g.length>MAXG)P.g.length=MAXG;P.u=now();persist();refresh();
  }
  const oth=o=>o===1?2:1;
@@ -4126,10 +4137,7 @@ function lrnOpen(){
  }
  // ---- estatísticas ----
  function stats(){
-  const g=P?P.g:[],S={n:g.length,w:0,d:0,l:0,mo:{},ch:{}};
-  g.forEach(x=>{S[x.r]++;const k=x.m+x.o;(S.mo[k]=S.mo[k]||{n:0,w:0}).n++;if(x.r==="w")S.mo[k].w++;
-   if(x.c){(S.ch[x.c]=S.ch[x.c]||{n:0,w:0}).n++;if(x.r==="w")S.ch[x.c].w++;}});
-  return S;
+  return P?(P.totals||(P.totals=statsFrom(P.g))):statsFrom([]);
  }
  const pct=(a,b)=>b?Math.round(100*a/b)+"%":"–";
  // ---- interface ----
@@ -4160,7 +4168,7 @@ function lrnOpen(){
    P.g.slice(0,10).forEach(x=>{const d=new Date(x.t);ul.append(h("div",{class:"pL "+x.r},h("b",{text:x.r==="w"?"Vitória":x.r==="d"?"Empate":"Derrota"})," ",h("span",{text:x.m==="cl"?"Clássico":"Batalha rápida"}),h("span",{class:"pD","data-notr":"1",text:" · "+(TYPES[x.c]?TYPES[x.c].name:"–")+" × "+(TYPES[x.e]?TYPES[x.e].name:"–")+" · "+d.toLocaleDateString()})));});
    card.append(ul);
   }
-  card.append(h("div",{class:"pBt"},h("button",{type:"button",onclick:()=>{view="edit";refresh();},text:"Editar perfil"}),h("button",{type:"button",onclick:()=>{view="io";refresh();},text:"Exportar / importar"}),authUser?h("button",{type:"button",onclick:async()=>{if(authClient)await authClient.auth.signOut();},text:"Sair da conta"}:h("button",{type:"button",onclick:()=>{view="auth";authError="";refresh();},text:"Entrar / criar conta"})));
+  card.append(h("div",{class:"pBt"},h("button",{type:"button",onclick:()=>{view="edit";refresh();},text:"Editar perfil"}),h("button",{type:"button",onclick:()=>{view="io";refresh();},text:"Exportar / importar"}),authUser?h("button",{type:"button",onclick:async()=>{if(authClient)await authClient.auth.signOut();},text:"Sair da conta"}):h("button",{type:"button",onclick:()=>{view="auth";authError="";refresh();},text:"Entrar / criar conta"})));
  }
  const cell=(v,l)=>h("div",{class:"pC"},h("b",{text:String(v)}),h("span",{text:l}));
  function form(card){
