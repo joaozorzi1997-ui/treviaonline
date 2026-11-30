@@ -18,7 +18,7 @@
  *   TreviaRoom.buildLink(codigo)         -> string          (link para compartilhar)
  *   TreviaRoom.createRoom(handlers)      -> Promise<Room>   (gera um código novo e entra)
  *   TreviaRoom.joinRoom(codigoOuLink, handlers) -> Promise<Room>
- *   TreviaRoom.openLobby({onList(lista), onStatus})  -> Promise<Lobby>  (lista de salas abertas; Lobby: list(), advertise({code,mode,name}), unadvertise(), leave())
+ *   TreviaRoom.openLobby({onList(lista), onStatus})  -> Promise<Lobby>  (lista de salas abertas; Lobby: list(), advertise({code,mode,type,name}), unadvertise(), leave())
  *
  *   handlers (todos opcionais):
  *     onMessage({ data, peer, topic })   mensagem recebida de outro participante
@@ -106,7 +106,7 @@
       if (!global.supabase || !global.supabase.createClient) await loadScript(cfg().supabaseJsUrl || DEFAULT_SUPABASE_JS);
       if (!global.supabase || !global.supabase.createClient) throw fail("load-failed", "supabase-js indisponível");
       return global.supabase.createClient(cfg().supabaseUrl, cfg().supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         realtime: { params: { eventsPerSecond: 20 } }
       });
     })();
@@ -210,6 +210,7 @@
           var a = m && m.ad;
           if (!a || typeof a.code !== "string" || !/^[a-z0-9]{3,12}$/.test(a.code)) return;
           out.push({ peer: k, code: a.code, mode: a.mode === "quick" ? "quick" : "classic",
+                     type: a.type === "comp" ? "comp" : "blind",
                      name: String(a.name || "").slice(0, 20), at: Number(a.at) || 0 });
         });
       });
@@ -223,7 +224,8 @@
     var lobby = {
       peerId: peerId,
       list: list,
-      advertise: function (a) { ad = { code: String(a.code), mode: a.mode === "quick" ? "quick" : "classic", name: String(a.name || "").slice(0, 20), at: Date.now() }; return left ? Promise.resolve() : track(); },
+      isLeft: function () { return left; },
+      advertise: function (a) { ad = { code: String(a.code), mode: a.mode === "quick" ? "quick" : "classic", type: a.type === "comp" ? "comp" : "blind", name: String(a.name || "").slice(0, 20), at: Date.now() }; return left ? Promise.resolve() : track(); },
       unadvertise: function () { ad = null; if (left) return Promise.resolve(); try { return Promise.resolve(channel.untrack()); } catch (e) { return Promise.resolve(); } },
       leave: function () {
         if (left) return; left = true; ad = null;
@@ -254,9 +256,8 @@
   }
 
   global.TreviaRoom = {
-    version: "1.2.0",
+    version: "1.1.0",
     isConfigured: isConfigured,
-    getClient: getClient,
     generateCode: generateCode,
     parseCode: parseCode,
     buildLink: buildLink,
