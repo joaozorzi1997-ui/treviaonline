@@ -4425,7 +4425,7 @@ function lookBest(all,ps,es,Wt,bp){
  const h=(t,a,...k)=>{const e=document.createElement(t);if(a)for(const n in a){if(n==="class")e.className=a[n];else if(n==="text")e.textContent=a[n];else if(n.startsWith("on"))e[n]=a[n];else e.setAttribute(n,a[n]);}k.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));});return e;};
  const btn=document.createElement("button");btn.id="profBtn";btn.type="button";document.body.appendChild(btn);
  btn.onclick=()=>{view="main";open();};
- function chip(){btn.textContent="";btn.append(h("span",{class:"pv"},P?P.av:"👤")," ",P?h("span",{"data-notr":"1",text:P.name}):h("span",{text:"Criar perfil"}),(window.trvChUnread&&trvChUnread()>0)?h("span",{class:"pBadge","data-notr":"1",text:"💬"+trvChUnread()}):null);}
+ function chip(){btn.textContent="";btn.append(h("span",{class:"pv"},P?P.av:"👤")," ",P?h("span",{"data-notr":"1",text:P.name}):h("span",{text:"Criar perfil"}),...((window.trvChUnread&&trvChUnread()>0)?[h("span",{class:"pBadge","data-notr":"1",text:"💬"+trvChUnread()})]:[]));}
  function open(){if(!modal){modal=h("div",{id:"profModal"});modal.onclick=e=>{if(e.target===modal)close();};document.body.appendChild(modal);}modal.hidden=false;refresh();}
  function close(){if(modal)modal.hidden=true;}
  function refresh(){chip();if(!modal||modal.hidden)return;modal.textContent="";const card=h("div",{class:"pCard"});modal.appendChild(card);
