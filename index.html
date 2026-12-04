@@ -288,6 +288,9 @@ i.bl{display:none}i.bl.arc{display:block;width:50%;height:50%;opacity:.3;pointer
 .fc.empty{opacity:1}
 .fc.front{box-shadow:inset 0 0 0 3px #e0a100;border-color:#e0a100}.fc.mv{box-shadow:inset 0 0 0 3px #e0a100;border-color:#e0a100}
 .fc.bowc::after,.fc.bowc.empty::after{display:none}
+#mInstr{display:none;margin-top:12px}
+@media(max-width:759px){#mInstr:not(:empty){display:block}.mdice .ins{display:none}
+.mapSide>*{order:5}.mapSide>.row:first-child{order:1}.mapSide>.row:has(#mAtk){order:2}.mapSide>#bvbC,.mapSide>#mEng,.mapSide>#mRev{order:2}.mapSide>#mSplit{order:3}.mapSide>#mHint{order:9}}
 .fline{width:4px;margin-left:-2px}
 .fstrip{gap:0!important;border:2px solid #3a3f3f;border-radius:8px;overflow:hidden;background:#222}
 .fc{border:0!important;border-radius:0!important;box-shadow:none}
@@ -426,7 +429,7 @@ body.rp *{pointer-events:none}body.rp #rpBar,body.rp #rpBar *{pointer-events:aut
 <div id="mSplit" class="stack" hidden><b>Separar exército</b><div id="mSplitRows"></div><div class="row"><button class="b" id="mSplitGo">Separar</button><button class="b" id="mMerge">Juntar exércitos aqui</button></div></div>
 <div><b id="mEneT"></b><div id="mEnemy" class="stack"></div></div>
 <div class="row"><button class="b" id="mReplay" hidden>Jogar novamente</button><button class="b" id="mAgain" hidden>Voltar ao menu</button><button class="b" id="mSync" hidden>Ressincronizar partida</button><button class="b" id="mMenu">Menu</button></div>
-</div></div><div id="gBoard" class="gboard" hidden></div><div id="dBoard" class="gboard" hidden></div><div id="fBoard" class="gboard" hidden></div><div id="hBoard" class="gboard" hidden></div><div id="mLogW"><b>Registro de ações</b><ol id="mLog" reversed></ol></div></div>
+</div></div><div id="gBoard" class="gboard" hidden></div><div id="dBoard" class="gboard" hidden></div><div id="fBoard" class="gboard" hidden></div><div id="hBoard" class="gboard" hidden></div><p class="leg" id="mInstr" aria-live="polite"></p><div id="mLogW"><b>Registro de ações</b><ol id="mLog" reversed></ol></div></div>
 <div class="panel" id="passP" hidden style="max-width:560px;margin:0 auto;width:100%"><h1>Passe o aparelho</h1><p class="leg" id="passTxt"></p><button class="b" id="passGo">Estou pronto</button></div>
 <div class="panel" id="army" hidden>
 <div><h1>Posicione suas peças</h1><p class="leg" id="armyInfo"></p></div>
@@ -2222,7 +2225,10 @@ function renderMap(){bvbTick();bvbLog();
  const cur=P.turn;
  $("mDot").style.background=cur===1?"#2d5bd1":"#c8372d";
  $("mWho").textContent=P.over?("Fim de jogo: "+NAMES[P.winner]+" venceu!"):("Vez do "+NAMES[cur]+(P.vs[cur]==="b"?" (bot)":"")+" · turno "+P.turnN);
- $("mDice").textContent=P.rolled?((MDICE>1?P.d[0]+" + "+P.d[1]+" = "+P.roll:"Dado: "+P.roll)+" · passos restantes: "+P.pips+(P.mb?" (+"+P.mb+" só para o Muntasir)":"")):(P.over?"":(P.msg?P.msg+" ":"")+(MDICE>1?"Clique nos dados para ganhar de 2 a 12 passos.":"Clique no dado para ganhar de 1 a 6 passos."));
+ {const md=$("mDice"),ins=(!P.rolled&&!P.over)?(MDICE>1?"Clique nos dados para ganhar de 2 a 12 passos.":"Clique no dado para ganhar de 1 a 6 passos."):"";
+ if(P.rolled)md.textContent=(MDICE>1?P.d[0]+" + "+P.d[1]+" = "+P.roll:"Dado: "+P.roll)+" · passos restantes: "+P.pips+(P.mb?" (+"+P.mb+" só para o Muntasir)":"");
+ else{md.textContent=P.over?"":(P.msg?P.msg+" ":"");if(ins){const sp=document.createElement("span");sp.className="ins";sp.textContent=ins;md.appendChild(sp);}}
+ const mi=$("mInstr");if(mi){mi.textContent=window.trvTr?window.trvTr(ins):ins;}}
  $("mDiceBox").hidden=P.over;renderDice();$("mEnd").hidden=P.over;$("mEnd").disabled=!hum||!!P.rolling||!!P.pend;
  const free=hum&&mFree();
  $("mJoin").hidden=!(hum&&mFightOk()&&mJoinBt(sg));$("mAtk").hidden=!(free&&mapAtBase(cur));$("mFight").hidden=!(hum&&mFightOk()&&baseFoes(cur).length&&baseHome(cur).length);$("mFight").textContent=baseHome(cur).length>1?"Enfrentar o exército inimigo com o exército selecionado (gasta o turno)":"Enfrentar o exército inimigo dentro da base (gasta o turno)";$("mHeal").hidden=!(free&&mapChampAtBase(cur)&&P.chp[cur]<P.cmax[cur]);
