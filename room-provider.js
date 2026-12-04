@@ -199,8 +199,9 @@
     if (!isConfigured()) throw fail("not-configured", "Salas online não configuradas");
     var client = await getClient();
     var peerId = randomString(10, "abcdefghijklmnopqrstuvwxyz0123456789");
-    var channel = client.channel(LOBBY_CHANNEL, { config: { presence: { key: peerId } } });
-    var left = false, settled = false, wasDown = false, ad = null;
+    var channel = client.channel(LOBBY_CHANNEL, { config: { broadcast: { self: false, ack: false }, presence: { key: peerId } } });
+    var left = false, settled = false, wasDown = false, ad = null, seen = {};
+    var TTL = 11000, sentOk = false;
     function list() {
       var st = {}; try { st = channel.presenceState() || {}; } catch (e) {}
       var out = [];
@@ -214,24 +215,44 @@
                      name: String(a.name || "").slice(0, 20), at: Number(a.at) || 0 });
         });
       });
+      var now = Date.now();
+      Object.keys(seen).forEach(function (k) {
+        var s = seen[k]; if (!s || !s.ad || now - s.ts > TTL || k === peerId) return;
+        var a = s.ad;
+        if (typeof a.code !== "string" || !/^[a-z0-9]{3,12}$/.test(a.code)) return;
+        if (out.some(function (o) { return o.code === a.code; })) return;
+        out.push({ peer: k, code: a.code, mode: a.mode === "quick" ? "quick" : "classic",
+                   type: a.type === "comp" ? "comp" : "blind",
+                   name: String(a.name || "").slice(0, 20), at: Number(a.at) || s.ts });
+      });
       out.sort(function (x, y) { return y.at - x.at; });
       return out.slice(0, 50);
     }
     function emit() { if (left) return; try { if (handlers.onList) handlers.onList(list()); } catch (e) { console.error("[room-provider]", e); } }
     channel.on("presence", { event: "sync" }, emit);
+    // Anúncios também por Broadcast (o mesmo canal que as salas já usam): não depende de Presence
+    function sendAd() {
+      if (left || !ad) return;
+      try { var pr = channel.send({ type: "broadcast", event: "lob", payload: { p: peerId, ad: ad } }); if (pr && pr.then) pr.then(function (s) { if (s === "ok") sentOk = true; }, function () {}); } catch (e) {}
+    }
+    channel.on("broadcast", { event: "lob" }, function (m) {
+      var d = m && m.payload; if (!d || !d.p || d.p === peerId) return;
+      if (d.who) { sendAd(); return; }
+      seen[d.p] = { ad: d.ad || null, ts: Date.now() }; emit();
+    });
     channel.on("presence", { event: "join" }, emit);
     channel.on("presence", { event: "leave" }, emit);
-    var poll = setInterval(function () { if (left) clearInterval(poll); else emit(); }, 3000);
-    function track() { if (ad) { try { return Promise.resolve(channel.track({ ad: ad })); } catch (e) {} } return Promise.resolve(); }
+    var poll = setInterval(function () { if (left) { clearInterval(poll); return; } sendAd(); emit(); }, 3000);
+    function track() { if (ad) { sendAd(); try { return Promise.resolve(channel.track({ ad: ad })); } catch (e) {} } return Promise.resolve(); }
     function onHide() { lobby.leave(); }
     var lobby = {
       peerId: peerId,
       list: list,
       isLeft: function () { return left; },
-      online: function () { try { return Object.keys(channel.presenceState() || {}).length; } catch (e) { return -1; } },
-      advertised: function () { try { var st = channel.presenceState() || {}; return !!(ad && st[peerId] && st[peerId].some(function (m) { return m && m.ad && m.ad.code === ad.code; })); } catch (e) { return false; } },
+      online: function () { try { var n = {}; Object.keys(channel.presenceState() || {}).forEach(function (k) { n[k] = 1; }); Object.keys(seen).forEach(function (k) { if (Date.now() - seen[k].ts <= TTL) n[k] = 1; }); return Object.keys(n).length; } catch (e) { return -1; } },
+      advertised: function () { if (ad && sentOk) return true; try { var st = channel.presenceState() || {}; return !!(ad && st[peerId] && st[peerId].some(function (m) { return m && m.ad && m.ad.code === ad.code; })); } catch (e) { return false; } },
       advertise: function (a) { ad = { code: String(a.code), mode: a.mode === "quick" ? "quick" : "classic", type: a.type === "comp" ? "comp" : "blind", name: String(a.name || "").slice(0, 20), at: Date.now() }; return left ? Promise.resolve() : track(); },
-      unadvertise: function () { ad = null; if (left) return Promise.resolve(); try { return Promise.resolve(channel.untrack()); } catch (e) { return Promise.resolve(); } },
+      unadvertise: function () { try { channel.send({ type: "broadcast", event: "lob", payload: { p: peerId, ad: null } }); } catch (e) {} ad = null; sentOk = false; if (left) return Promise.resolve(); try { return Promise.resolve(channel.untrack()); } catch (e) { return Promise.resolve(); } },
       leave: function () {
         if (left) return; left = true; ad = null;
         try { global.removeEventListener("pagehide", onHide); } catch (e) {}
@@ -248,6 +269,7 @@
         if (left) return;
         if (status === "SUBSCRIBED") {
           track();
+          try { channel.send({ type: "broadcast", event: "lob", payload: { p: peerId, who: 1 } }); } catch (e) {}
           if (!settled) { settled = true; clearTimeout(timer); resolve(); }
           else if (wasDown) { wasDown = false; if (handlers.onStatus) try { handlers.onStatus("reconnected"); } catch (e) {} emit(); }
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
