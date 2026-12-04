@@ -225,6 +225,7 @@
       peerId: peerId,
       list: list,
       isLeft: function () { return left; },
+      advertised: function () { try { var st = channel.presenceState() || {}; return !!(ad && st[peerId] && st[peerId].some(function (m) { return m && m.ad && m.ad.code === ad.code; })); } catch (e) { return false; } },
       advertise: function (a) { ad = { code: String(a.code), mode: a.mode === "quick" ? "quick" : "classic", type: a.type === "comp" ? "comp" : "blind", name: String(a.name || "").slice(0, 20), at: Date.now() }; return left ? Promise.resolve() : track(); },
       unadvertise: function () { ad = null; if (left) return Promise.resolve(); try { return Promise.resolve(channel.untrack()); } catch (e) { return Promise.resolve(); } },
       leave: function () {
