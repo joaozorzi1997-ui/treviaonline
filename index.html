@@ -5195,7 +5195,8 @@ if(!window.TreviaRoom){const _om=onMsg;onMsg=function(m){if(m&&m.isMe&&m.sameTab
   if(LB.ad&&LB.ad.mode===c.mode){ // a própria sala também aparece, marcada
    const r=document.createElement("div");r.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border:1px dashed var(--ln);border-radius:8px";
    const nm=document.createElement("span");nm.append("★ Sua sala");const sm=document.createElement("small");sm.style.opacity=".7";sm.textContent=" · "+tlab(LB.ad.type)+" · aguardando adversário";nm.append(sm);r.append(nm);L.appendChild(r);}
-  if(!items.length)return msg("Nenhuma sala aberta agora. Crie uma sala e aguarde um adversário.");
+  const dbg=()=>{const d=document.createElement("div");d.className="leg";d.setAttribute("data-notr","1");d.style.opacity=".6";d.textContent="· lobby: "+(LB.lob&&LB.lob.online?LB.lob.online():"?")+" conectado(s) ·";L.appendChild(d);};
+  if(!items.length){msg("Nenhuma sala aberta agora. Crie uma sala e aguarde um adversário.");dbg();return;}
   items.forEach(it=>{
    const r=document.createElement("div");r.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid var(--ln);border-radius:8px";
    const nm=document.createElement("span"),nb=document.createElement("b");nb.setAttribute("data-notr","1");nb.textContent=it.name||"Jogador";nm.append(nb);
