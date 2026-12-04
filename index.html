@@ -1750,8 +1750,9 @@ function syBind(){const b=$("board");if(!b||mode!=="play")return;
 
 // ---- Golem fortalecido: aura vermelha no golem + raio do Syphrus (postura de invocação, golem vivo) ----
 function syPower(){
+ if(mode==="map"&&!window._syPv&&foc==="board"&&document.getElementById("syX"))return; // pré-visualização ao vivo: o aura/raio já foi desenhado por drawPreview
  const old=document.getElementById("syX");if(old)old.remove();
- if(mode!=="play"||over||!board)return;
+ if((mode!=="play"&&!window._syPv)||over||!board)return;
  const fx=$("fx");if(!fx||!fx.parentNode)return;
  const gs=new Set();board.forEach(q=>{if(q&&!q.obs&&q.t==="golem")gs.add(q);});
  const out=[];gs.forEach(g=>{const sp=board.find(q=>q&&!q.obs&&q.t==="syphrus"&&q.o===g.o&&q.pt===3);if(sp)out.push([g,sp]);});
@@ -2581,7 +2582,7 @@ function mapBattleDone(){
 // Retoma uma batalha guardada: o jogador da vez joga os 3 ações do turno dele nela.
 function loadBT(S,vw){
  board=Array(N*N).fill(null);obstacles=S.ob.map(o=>({x:o[0],y:o[1]}));
- S.P.filter(a=>!vw||a[1]===vw).forEach(a=>{const p=mk(a[0],a[1],a[2],a[3],a[5]||undefined);p.hp=a[4];if(a[6])p.u=true;if(a[7])p.boost=true;if(a[8])p.horse=true;if(a[9])p.used=String(a[9]).split("").map(Number);if(a[10])p.fish=1;if(a[11])p.esc=a[11];if(a[13])p.zu=1;if(a[12]&&TYPES[p.t].gun){p.gun=!(a[12]&1);p.gk=(a[12]&2)?"bago":"balote";p.g1=!(a[12]&4);}put(p);});
+ S.P.filter(a=>!vw||a[1]===vw).forEach(a=>{const p=mk(a[0],a[1],a[2],a[3],a[5]||undefined);p.hp=a[4];if(a[6])p.u=true;if(a[7])p.boost=true;if(a[8])p.horse=true;if(a[9])p.used=String(a[9]).split("").map(Number);if(a[10])p.fish=1;if(a[11])p.esc=a[11];if(a[13])p.zu=1;if(a[14]&&p.t==="syphrus")p.pt=a[14];if(a[12]&&TYPES[p.t].gun){p.gun=!(a[12]&1);p.gk=(a[12]&2)?"bago":"balote";p.g1=!(a[12]&4);}put(p);});
  fires=(S.fr||[]).map(f=>({cells:f.cells.slice(),o:f.o,left:f.left}));
  placeObstacles();corpses=S.cp.map(c=>({x:c[0],y:c[1],o:c[2],t:c[3],uz:c[4]?1:0}));
 }
@@ -3001,6 +3002,7 @@ function drawPreview(){
  sel=null;fury=false;revive=false;
  const go=!!bt&&bt.gs.some(h=>h.o===MP.turn)&&mHuman()&&!MP.over&&mFree();
  drawCells(go?i=>{if(!mFree())return;mapOpenBT(bt);click(i);}:()=>{});
+ try{window._syPv=1;if(typeof syPower==="function")syPower();}catch(e){}finally{window._syPv=0;}
  board=svB;obstacles=svO;corpses=svC;sel=svS;heartSpot=svH;fury=svF;revive=svR;
 }
 function renderPv(){
@@ -3022,6 +3024,7 @@ function renderPv(){
  if(bt.ended){t.textContent="Batalha encerrada em "+mNode(bt.node,MP.turn)+": "+NAMES[bt.w]+" venceu. Clique no mapa menor para voltar ao mapa.";bar.appendChild(t);return;}
  t.textContent="Batalha em espera: "+mNode(bt.node,MP.turn)+(l.length>1?" ("+(l.indexOf(bt)+1)+"/"+l.length+")":"");bar.appendChild(t);
  if(l.length>1){const go=k=>()=>{pvId=l[(l.indexOf(bt)+k+l.length)%l.length].id;render();};bar.appendChild(btn("◀",false,go(-1)));bar.appendChild(btn("▶",false,go(1)));}
+ try{const L=(bt.snap&&bt.snap.P||[]).filter(a=>a[0]==="syphrus").map(a=>({t:"syphrus",o:a[1],x:a[2],y:a[3],pt:a[14]||0,used:a[9]?String(a[9]).split("").map(Number):[],fish:a[10]?1:0}));if(L.length&&typeof syRows==="function"){const sv=document.createElement("div");sv.id="specSy";sv.style.cssText="flex-basis:100%";syRows(sv,L,true);bar.appendChild(sv);}}catch(e){}
  const mine=bt.gs.some(h=>h.o===MP.turn)&&mHuman()&&!MP.over;
  if(mine){const hn=document.createElement("span");hn.className="leg";hn.textContent="Faça um lance aqui (clique numa peça sua) e o turno é seu nesta batalha.";bar.appendChild(hn);}
  if(false){const b=btn("Lutar nesta batalha (usa o turno inteiro)",false,()=>{if(mFree())mapOpenBT(bt);});b.disabled=!mFree();bar.appendChild(b);}
