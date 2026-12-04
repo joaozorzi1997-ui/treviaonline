@@ -4409,7 +4409,11 @@ function lookBest(all,ps,es,Wt,bp){
    if(f.D!==undefined)d=f.D;if(f.F)fx=f.F;if(f.K)cp=f.K;
    out.push({k:"b",P:P.map(r=>r.slice()),cp,ob,tu:f.T,ac:f.C,ov:f.O,w:f.W,lg:lg.slice(),fx,d,n:f.N,sh:f.S,E:f.E});});
   // o mapa só aparece quando alguém joga no mapa: quadros do mapa que só marcam a passagem de turno entre lances de tabuleiro são omitidos
-  return out.filter((f,i)=>i===0||f.k==="b"||f.r||!((out[i-1]&&out[i-1].k==="b")||(out[i+1]&&out[i+1].k==="b")));}
+  // sequência de quadros do mapa entre dois lances de tabuleiro em que ninguém jogou no mapa (só a vez passando) some inteira
+  const drop=new Set();
+  for(let i=0;i<out.length;){if(out[i].k!=="m"){i++;continue;}let j=i;while(j<out.length&&out[j].k==="m")j++;
+   if(i>0&&j<out.length&&!out.slice(i,j).some(f=>f.r))for(let k=i;k<j;k++)drop.add(k);i=j;}
+  return out.filter((f,i)=>!drop.has(i)&&(i===0||f.k==="b"||f.r||!((out[i-1]&&out[i-1].k==="b")||(out[i+1]&&out[i+1].k==="b"))));}
  function seat(){if(lab)return 0;if(online)return online.spec?0:online.seat;if(aiTeam===1||aiTeam===2)return 3-aiTeam;return 0;}
  function track(){
   if(replaying)return;
