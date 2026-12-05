@@ -912,7 +912,7 @@ function onMsg(m){
  else if(d.k==="full"){toMenu();$("lbMsg").textContent="Sala cheia.";}
  else if(d.k==="ready"){online.ready[d.s]=true;maybeReveal();render();}
  else if(d.k==="layout"){online.layouts[d.s]=d.L;online.xs=online.xs||{};if(d.X)online.xs[d.s]=d.X;online.names=online.names||{};if(d.nm)online.names[d.s]=String(d.nm).slice(0,20);maybeReveal();}
- else if(d.k==="state"){applyState(d.S);}
+ else if(d.k==="state"){if(d.E&&window.trvFxIn)window.trvFxIn(d.E);applyState(d.S);}
 }
 async function joinRoom(code,create){
  const L=$("lbMsg");
@@ -1405,7 +1405,7 @@ function render(){
  if(isAI(turn)&&!over&&!busy){clearTimeout(aiT);aiT=setTimeout(aiStep,aiFast&&aiTeam===3?20:700);}
  else if(over&&!learned){learned=true;gameEnd();}
  $("reset").hidden=$("edit").hidden=!lab;$("toMap").hidden=!(curBT&&over);$("rpl").hidden=!(over&&!curBT&&!mapB&&!online);$("backMap").hidden=!(curBT&&!over&&acts===3&&!turnWho.length&&!busy);$("menu").textContent=(mapB||curBT)?"Abandonar partida":"Menu";
- if(online&&!online.spec&&!applying&&online.sent!==ver&&mode==="play"){online.sent=ver;online.r.emit("t",{k:"state",S:snap()}).catch(()=>{});}
+ if(online&&!online.spec&&!applying&&online.sent!==ver&&mode==="play"){online.sent=ver;online.r.emit("t",{k:"state",S:snap(),E:(window.trvFxOut?window.trvFxOut():undefined)}).catch(()=>{});}
  $("spd").hidden=aiTeam!==3;$("spd").textContent=aiFast?"Velocidade: rápida":"Velocidade: normal";
  if(mode==="play"&&curBT){if(typeof mapLive==="function")mapLive();renderMap();renderPv();miniSync();}else{$("mini").hidden=true;document.body.classList.remove("duo");}
  $("aistat").textContent=aiTeam===3?"Aprendizado: geração "+brain.gen+", "+brain.games+" partidas, "+brain.adopted+" estratégias novas guardadas. Pesos: "+Object.keys(brain.W).map(k=>k+" "+brain.W[k].toFixed(2)).join(", "):"";
@@ -4433,7 +4433,11 @@ function lookBest(all,ps,es,Wt,bp){
  }
  // efeitos visuais (tiro, shuriken, raio, caveira/dano, fumaça): gravados junto do quadro seguinte
  let fxQ=[];
- const fxRec=(w,a)=>{if(replaying)return;if(!(rec||(clRec&&clRec.bs)))return;if(fxQ.length<80)fxQ.push([w,a]);};
+ let fxOut=[],fxIn=false;
+ const fxRec=(w,a)=>{if(replaying)return;if(!(rec||(clRec&&clRec.bs)))return;if(fxQ.length<80)fxQ.push([w,a]);if(!fxIn&&fxOut.length<80)fxOut.push([w,a]);};
+ // online: efeitos do adversário chegam junto do estado e entram na gravação do replay
+ window.trvFxOut=()=>{const o=fxOut;fxOut=[];return o.length?o:undefined;};
+ window.trvFxIn=E=>{if(!Array.isArray(E))return;fxIn=true;try{E.slice(0,80).forEach(x=>{if(Array.isArray(x)&&typeof x[0]==="string"&&Array.isArray(x[1]))fxRec(x[0],x[1]);});}finally{fxIn=false;}};
  {const s0=shoot,u0=shootShu,f0=fxAdd,p0=puffQ,b0=syBeam;
   shoot=function(from,tgt,hit){try{fxRec("s",[from,{x:tgt.x,y:tgt.y,t:tgt.t},!!hit,board[from]?board[from].t:""]);}catch(e){}return s0.apply(this,arguments);};
   shootShu=function(from,tgt,hit){try{fxRec("u",[from,{x:tgt.x,y:tgt.y,t:tgt.t},!!hit,board[from]?board[from].t:""]);}catch(e){}return u0.apply(this,arguments);};
