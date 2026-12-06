@@ -2809,7 +2809,8 @@ function mapHeal(){
 // ---------- Reviver campeão na base (sacrifica 5 peças) ----------
 function revPool(o){
  const b=MAPD.b[o],c=MAPD.o["C"+o];
- const gs=MP.groups.filter(g=>g.o===o&&(g.n===b||g.n===c)&&!isEngaged(g)).sort((a,z)=>(z.n===c)-(a.n===c));
+ const onPath=n=>n===b||n===c||MDIST[b][n]+MDIST[n][c]===MDIST[b][c]; // base, ponto C e todo o caminho entre eles
+ const gs=MP.groups.filter(g=>g.o===o&&onPath(g.n)&&!isEngaged(g)).sort((a,z)=>(z.n===c)-(a.n===c));
  const u={soldier:0,archer:0,guardian:0};gs.forEach(g=>MUT.forEach(t=>{u[t]+=g.u[t];}));
  return {u,c:null,gs,n:b};
 }
