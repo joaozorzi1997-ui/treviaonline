@@ -223,7 +223,7 @@ html,body{overflow-anchor:none}
 .gslot b{font-size:1rem}
 .gbow{flex:none;margin-left:auto}
 .ebl{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;color:#111;border:3px solid #333;font-weight:900;display:grid;place-items:center;z-index:60;transition:left .5s linear,top .5s linear;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.ebl.h{background:#e02020;color:#fff;border-color:#700}.dfire{position:fixed;font-size:34px;line-height:1;z-index:61;pointer-events:none;transform:translate(-50%,-50%);transition:left .5s ease-in,top .5s ease-in,transform .5s ease-in,opacity .25s;filter:drop-shadow(0 0 8px #f60) drop-shadow(0 0 3px #ff0)}
+.ebl.h{background:#e02020;color:#fff;border-color:#700}.dfire{position:fixed;font-size:34px;line-height:1;z-index:61;pointer-events:none;transform:translate(-50%,-50%) rotate(-90deg);transition:left .5s ease-in,top .5s ease-in,transform .5s ease-in,opacity .25s;filter:drop-shadow(0 0 8px #f60) drop-shadow(0 0 3px #ff0)}
 .eLeave{margin-top:18px;padding-top:12px;border-top:1px dashed #b8a98a;display:flex;justify-content:flex-end}.eLeave.cont{justify-content:center;border:0;margin-top:8px}
 .eLeave .eDanger{font-size:12px;padding:6px 12px;background:#fff;color:#a42a22;border:1px solid #c9574d}.eLeave .eDanger:disabled{opacity:.45}
 .gpor.kp{background:linear-gradient(#3a2a2a,#1c1414)}
@@ -703,7 +703,7 @@ function endByLimit(){const m=o=>side(o,false).reduce((s,p)=>s+(TYPES[p.t].champ
  over=true;winner=a>b?1:b>a?2:1+randInt(2);log("Limite de turnos: "+NAMES[winner]+(a===b?" vence no dado (não há empate).":" vence por material."));render();}
 function aiStep(){
  if(mode!=="play"||over||busy||!isAI(turn))return;if(curBT){if(foc!=="board")botShow("board");}
- if(aiTeam===3&&turnN>(curBT?24:80)){endByLimit();return;}
+ if(aiTeam===3&&turnN>(curBT?300:400)){endByLimit();return;}
  aiActing=true;try{aiDo();}finally{aiActing=false;}
 }
 // Avançar sem atacar e depois recuar é proibido para o bot: depois de se aproximar de um inimigo, a peça só ataca (ou fica parada enquanto outra peça age).
@@ -1648,14 +1648,14 @@ function syAtk(sp,tgt,hit){
 function syBeam(sp,f,col,cells){const fx=$("fx");if(!fx||window.FAST||(aiTeam===3&&aiFast))return 0;
  const cs=fx.clientWidth/10;let L=cells;if(L==null){L=0;let x=sp.x,y=sp.y;while(inb(x+f[0],y+f[1])){x+=f[0];y+=f[1];L++;}}
  const sx=(sp.x+.5)*cs,sy=(sp.y+.5)*cs,len=(L+.5)*cs*Math.hypot(f[0],f[1]),d=document.createElement("div");
- d.style.cssText="position:absolute;left:0;top:0;height:"+cs*(col==="#e0001b"?.33:.3)+"px;width:"+len+"px;border-radius:99px;transform-origin:0 50%;background:linear-gradient(90deg,#fff,"+col+");box-shadow:0 0 18px "+col+",0 0 6px #fff;transform:translate("+sx+"px,"+sy+"px) rotate("+Math.atan2(f[1],f[0])+"rad) translateY(-50%)";
+ d.style.cssText="position:absolute;left:0;top:0;height:"+cs*(col==="#3aa0ff"?.33:.3)+"px;width:"+len+"px;border-radius:99px;transform-origin:0 50%;background:linear-gradient(90deg,#fff,"+col+");box-shadow:0 0 18px "+col+",0 0 6px #fff;transform:translate("+sx+"px,"+sy+"px) rotate("+Math.atan2(f[1],f[0])+"rad) translateY(-50%)";
  fx.appendChild(d);d.animate([{opacity:0},{opacity:.72,offset:.12},{opacity:.72,offset:.8},{opacity:0}],{duration:1000}).onfinish=()=>d.remove();return 1000;}
 function syDone(anim){if(over)sel=null;if(anim){busy=true;setTimeout(()=>{busy=false;render();},anim);}else render();}
 function syCosmic(){const sp=sel!==null?board[sel]:null;if(!sp||sp.t!=="syphrus"||sp.pt!==2||acts<2||over||(locked()&&!aiActing))return;
  const nd=dgN(sp,3)-punOn(),r=rollDie(),hit=r>=nd,f=sp.f,v=[];rolls[r]++;let x=sp.x+f[0],y=sp.y+f[1];
  while(inb(x,y)){const q=board[idx(x,y)];if(q&&!q.obs&&!v.includes(q))v.push(q);x+=f[0];y+=f[1];}
  $("dice").innerHTML='<span class="big">'+String.fromCharCode(9855+r)+'</span> '+r+" (precisa "+nd+"+): "+(hit?"acertou!":"errou.");
- const anim=syBeam(sp,f,"#e0001b");let msg=NAMES[turn]+": Syphrus disparou o Grande Raio Cósmico ("+r+") – ";
+ const anim=syBeam(sp,f,"#3aa0ff");let msg=NAMES[turn]+": Syphrus disparou o Grande Raio Cósmico ("+r+") – ";
  if(hit){msg+=v.length?v.map(q=>{const n=TYPES[q.t].name;return damage(q);}).join("; ")+".":"não havia ninguém na linha.";}else msg+="errou.";
  log(msg);spend(2);if(acts<=0)sel=null;syDone(anim);}
 function syMindT(sp){const f=sp.f;let x=sp.x+f[0],y=sp.y+f[1],k=1;while(inb(x,y)){const q=board[idx(x,y)];if(q){return(!q.obs&&q.o!==sp.o&&q.t!=="undead")?{q,k}:null;}x+=f[0];y+=f[1];k++;}return null;}
@@ -2474,8 +2474,17 @@ function mapBotChoose(o){
   if(S!=="agr"&&P.force!==o)E.forEach(e=>{const dd=MDIST[e.n][n];if(dd<=6&&mStr(e)>mStr(g)*1.15)v-=(mStr(e)/mStr(g))*(7-dd)*6;});
   return v;};
  let best=null;
- M.forEach(g=>{const base=val(g,g.n);mapReach(g).forEach((d,n)=>{const dl=val(g,n)-base+Math.random()*.5;if(dl>.5&&(!best||dl>best.dl))best={g,n,dl};});});
- return best;
+ // Cura: campeão com menos de 80% da vida volta para a base (mesmo com a base sob ataque, exceto se ela tem só 1 de vida)
+ if(S!=="agr"&&P.force!==o&&P.chp[o]>0&&P.chp[o]<P.cmax[o]&&P.chp[o]<P.cmax[o]*.8&&P.bhp[o]>1){
+  const gc=M.find(g=>g.c);
+  if(gc&&gc.n!==own&&!isEngaged(gc)&&!inBT(gc)){let bn=null,bd=MDIST[gc.n][own];
+   mapReach(gc).forEach((d,n)=>{const dd=MDIST[n][own];if(dd<bd&&!E.some(e=>e.n===n)){bd=dd;bn=n;}});
+   if(bn!==null)return{g:gc,n:bn,dl:600};}}
+ // O grupo do campo (C) só usa passos excedentes: primeiro o exército principal anda até objetivos claros; depois da vez ~12 o grupo vai mesmo sem sobra
+ let bestC=null;
+ M.forEach(g=>{const isC=g.r==="c"&&!P.campUsed[o],base=val(g,g.n);mapReach(g).forEach((d,n)=>{const dl=val(g,n)-base+Math.random()*.5;if(dl>.5){if(isC){if(!bestC||dl>bestC.dl)bestC={g,n,dl};}else if(!best||dl>best.dl)best={g,n,dl};}});});
+ if(best&&!(bestC&&P.turnN>=12))return best;
+ return bestC||best;
 }
 
 // ---------- Batalha vinda do mapa ----------
@@ -3187,8 +3196,8 @@ function dragonFire(E){
  const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect(),el=document.createElement("div");el.className="dfire";el.textContent="🔥";
  const ax=a.left+a.width/2,ay=a.top+a.height/2,bx2=b.left+b.width/2,by=b.top+b.height/2;
  el.style.left=ax+"px";el.style.top=ay+"px";document.body.appendChild(el);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.left=bx2+"px";el.style.top=by+"px";el.style.transform="translate(-50%,-50%) scale(1.5) rotate("+(ax<bx2?25:-25)+"deg)";}));
- setTimeout(()=>{el.style.opacity="0";el.style.transform="translate(-50%,-50%) scale(2.4)";setTimeout(()=>el.remove(),260);},520);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.left=bx2+"px";el.style.top=by+"px";el.style.transform="translate(-50%,-50%) scale(1.5) rotate("+((ax<bx2?25:-25)-90)+"deg)";}));
+ setTimeout(()=>{el.style.opacity="0";el.style.transform="translate(-50%,-50%) scale(2.4) rotate(-90deg)";setTimeout(()=>el.remove(),260);},520);
 }
 function fireBall(E,v){
  const bx=$("dBoard"),src=bx&&bx.querySelector('[data-c="parch"]'),dst=bx&&bx.querySelector(".gpor");if(!src||!dst)return;
