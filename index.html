@@ -1730,9 +1730,19 @@ function syAI(){
   if(acts<3&&!turnWho.length)return false;
   const D8=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)D8.push([dx,dy]);
   const near=es.filter(e=>dd(sp,sp.x,sp.y,e)<=4).length,lines=D8.map(f=>syLine(sp,f,10)),bestL=Math.max(0,...lines.map(l=>l.filter(q=>q.o!==me).length-l.filter(q=>q.o===me).length)),
-   mineN=side(me,false).length,dead=corpses.filter(c=>c.o===me).length;
-  const sc={1:1+(near?1.2:0),2:2+(near?1.5:0)+(bestL>=2?3:0),3:syCount(me,"golem")?(es.some(e=>board.some(q=>q&&q.t==="golem"&&q.o===me&&dd(q,q.x,q.y,e)<=2))?3.2:0):(turnN>=2?3.6:0),
-   4:2+(es.some(e=>TYPES[e.t].champ&&dd(sp,sp.x,sp.y,e)<=3)?2:0)+(!syUni(me)&&mineN>4&&turnN>=2?1.5:0),5:2+(lines.some(l=>l[0]&&l[0].o!==me)?2.2:0),6:1.5+(dead>=2&&sp.hp>=2?3.5:0)+(sp.hp<3?1:0)};
+   mineN=side(me,false).length,dead=corpses.filter(c=>c.o===me).length,used=sp.used||[],left=6-used.length;
+  // perigo: inimigos que podem atingi-lo no próximo turno (alcance + 1 passo); peixes não contam
+  const thr=es.filter(e=>!e.fish&&dd(sp,sp.x,sp.y,e)<=(((TYPES[e.t].atk&&TYPES[e.t].atk.range)||1)+1)),dg=thr.length,lowHp=sp.hp<=2,danger=dg>0,
+   facing=dg===1?(sp.f[0]*Math.sign(thr[0].x-sp.x)+sp.f[1]*Math.sign(thr[0].y-sp.y)>0):false,
+   weakOne=dg===1&&!TYPES[thr[0].t].champ&&thr[0].hp<=1,noG=!syCount(me,"golem"),
+   absorb=es.some(e=>!TYPES[e.t].champ&&!TYPES[e.t].summon&&e.hp<=1&&e.t!=="undead"&&dd(sp,sp.x,sp.y,e)<=4);
+  const sc={
+   1:1+(near?.6:0)+(danger?2+(dg===1?1.5:0)+(lowHp?1:0):(left>2?-1.5:0)),
+   2:2+(near?1.5:0)+(bestL>=2?1+bestL:0)+(weakOne?2.5:0),
+   3:syCount(me,"golem")?(es.some(e=>board.some(q=>q&&q.t==="golem"&&q.o===me&&dd(q,q.x,q.y,e)<=2))?3.2:0):((turnN>=2?3.6:0)+(danger&&used.length>=4?3:0)+(danger?1:0)),
+   4:2+(es.some(e=>TYPES[e.t].champ&&dd(sp,sp.x,sp.y,e)<=3)?2:0)+(!syUni(me)&&mineN>4&&turnN>=2&&!danger?2.5:0)+(danger&&dg<=2&&!used.includes(2)&&!facing?3:0),
+   5:2+(lines.some(l=>l[0]&&l[0].o!==me)?2.2:0)+(!danger&&absorb?2:0),
+   6:1.5+(!danger&&dead>=2&&sp.hp>=2?2:0)+(sp.hp<3?(danger?2.5:2):0)};
   let best=0,bs=-1;(sp.used||[]).length;for(let k=1;k<=6;k++){if((sp.used||[]).includes(k))continue;const s=sc[k]+Math.random();if(s>bs){bs=s;best=k;}}
   if(!best)return false;syChoose(best);return true;}
  const k=sp.pt;
@@ -2402,11 +2412,13 @@ function clsPick(o,v){
 function mapBotChoose(o){
  const P=MP,own=MAPD.b[o],foe=MAPD.b[3-o],E=P.groups.filter(g=>g.o!==o),M=P.groups.filter(g=>g.o===o);
  const S0=(P.strat&&P.strat[o])||"eq",RT=ROUTES[S0]||null,S=RT?"eq":S0,cN=MAPD.o["C"+o];
+ // objetivo da rota só conta se algum grupo do exército consegue cumpri-lo agora (senão o exército ficava parado esperando)
+ const feas=k=>(k==="A"&&!P.giant.dead&&M.some(g=>g.r!=="c"&&(g.toA?g.u.soldier>=4:(mCnt(g)>=7&&g.u.guardian+g.u.soldier>=4))))||(k==="B"&&!P.fort.dead&&M.some(g=>g.r!=="c"&&!g.toA&&mCnt(g)>=10))||(k==="D"&&!P.dragon.dead&&M.some(g=>g.r!=="c"&&!g.toA&&dragonOk(g)&&mCnt(g)>=9))||(k==="E"&&!P.hunt.dead&&M.some(g=>g.r!=="c"&&!g.toA&&mCnt(g)>=8&&g.u.soldier+g.u.guardian>=4));
  const routeCur=()=>{if(!RT||P.turnN>45)return null;
   for(const k of RT){
    if(k==="C"){if(!P.campUsed[o]&&P.turnN<=25&&(M.some(g=>g.r==="c")||M.reduce((s,g)=>s+g.u.soldier,0)>=4))return"C";}
-   else if(k==="A"){if(!P.giant.dead)return"A";}else if(k==="B"){if(!P.fort.dead)return"B";}else if(k==="D"){if(!P.dragon.dead)return"D";}else if(k==="E"){if(!P.hunt.dead)return"E";}}
-  return null;},rc=routeCur(),allow=k=>!RT||rc===null||rc===k;
+   else if(feas(k))return k;}
+  return null;},rc=routeCur(),rcM=(()=>{if(!RT||rc!=="C")return null;for(const k of RT){if(k!=="C"&&feas(k))return k;}return null;})(),allow=k=>!RT||rc===null||rc===k||rcM===k;
  const fight=S==="agr"||P.force===o||((P.idle&&P.idle[o])||0)>=10;
  // observa o adversário: tendência de aproximação da minha base
  const sn=(P.seen||(P.seen={}))[o]||(P.seen[o]={});let rush=0,atObj=[];
@@ -2424,7 +2436,7 @@ function mapBotChoose(o){
  const atBase=E.some(e=>e.n===own&&!e.camp);
  const baseHit=P.force!==o&&E.some(e=>e.n===own||(MDIST[e.n][own]<=2&&mStr(e)>=3));
  const okA=g=>S!=="agr"&&allow("A")&&!P.giant.dead&&(g.toA?g.u.soldier>=4:(mCnt(g)>=cA&&g.u.guardian+g.u.soldier>=4)),
-       okB=g=>S!=="agr"&&S!=="def"&&allow("B")&&!P.fort.dead&&mCnt(g)>=cB&&g.u.archer>=3,
+       okB=g=>S!=="agr"&&S!=="def"&&allow("B")&&!P.fort.dead&&mCnt(g)>=cB,
        okE=g=>S!=="agr"&&(RT?RT.includes("E"):window.EGEN===true)&&allow("E")&&!P.hunt.dead&&!g.toA&&mCnt(g)>=8&&g.u.soldier+g.u.guardian>=4,
        okD=g=>S!=="agr"&&allow("D")&&!P.dragon.dead&&!g.toA&&dragonOk(g)&&mCnt(g)>=9&&(S!=="def"||threat<=defS);
  const val=(g,n)=>{
@@ -2490,7 +2502,7 @@ function mapBotChoose(o){
  // O grupo do campo (C) só usa passos excedentes: primeiro o exército principal anda até objetivos claros; depois da vez ~12 o grupo vai mesmo sem sobra
  let bestC=null;
  M.forEach(g=>{const isC=g.r==="c"&&!P.campUsed[o],base=val(g,g.n);mapReach(g).forEach((d,n)=>{const dl=val(g,n)-base+Math.random()*.5;if(dl>.5){if(isC){if(!bestC||dl>bestC.dl)bestC={g,n,dl};}else if(!best||dl>best.dl)best={g,n,dl};}});});
- if(best&&!(bestC&&P.turnN>=12))return best;
+ if(best&&!(bestC&&(P.turnN>=12||rc==="C")))return best;
  return bestC||best;
 }
 
