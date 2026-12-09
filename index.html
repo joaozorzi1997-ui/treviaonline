@@ -929,7 +929,7 @@ function onMsg(m){
  else if(d.k==="full"){toMenu();$("lbMsg").textContent="Sala cheia.";}
  else if(d.k==="ready"){online.ready[d.s]=true;maybeReveal();render();}
  else if(d.k==="layout"){online.layouts[d.s]=d.L;online.xs=online.xs||{};if(d.X)online.xs[d.s]=d.X;online.names=online.names||{};if(d.nm)online.names[d.s]=String(d.nm).slice(0,20);maybeReveal();}
- else if(d.k==="state"){if(d.E&&window.trvFxIn)window.trvFxIn(d.E);applyState(d.S);if(d.E&&window.trvFxPlay)window.trvFxPlay(d.E);}
+ else if(d.k==="qfx"){if(window.qfxApply)window.qfxApply(d);}else if(d.k==="state"){if(d.E&&window.trvFxIn)window.trvFxIn(d.E);applyState(d.S);}
 }
 async function joinRoom(code,create){
  const L=$("lbMsg");
@@ -1955,6 +1955,26 @@ function gpAI(){
  tg.forEach(c=>{const t=board[c],b=gpBehind(i,c);if(!b)return;const v=2/3*(val(t)+val(b));if(v>1.1*single&&(!best||v>best.v))best={c,v};});
  if(!best)return false;
  actor=g;sel=i;return gpShot(best.c);}
+
+// batalha rápida online: efeitos (flecha, shuriken, raio, caveira, fumaça) são enviados na hora, sem esperar o estado do lance
+{const qs=(w,a)=>{try{if(online&&!online.spec&&!applying&&mode==="play"&&turn===online.seat&&!window.FAST&&!window.qfxLive)online.r.emit("t",{k:"qfx",s:online.seat,n:turnN,w,a}).catch(()=>{});}catch(e){}};
+ const _sh=shoot,_su=shootShu,_fa=fxAdd,_pq=puffQ,_sb=syBeam;
+ shoot=function(from,tgt,hit){qs("s",[from,{x:tgt.x,y:tgt.y,t:tgt.t},!!hit,board[from]?board[from].t:"",board[from]?board[from].pt:0,window.gpFx?1:0]);return _sh.apply(this,arguments);};
+ shootShu=function(from,tgt,hit){qs("u",[from,{x:tgt.x,y:tgt.y,t:tgt.t},!!hit,board[from]?board[from].t:""]);return _su.apply(this,arguments);};
+ fxAdd=function(x,y,s,kind){if(kind)qs("f",[x,y,s,kind,fxD]);return _fa.apply(this,arguments);};
+ puffQ=function(i){qs("p",[i]);return _pq.apply(this,arguments);};
+ syBeam=function(sp,f,col,cells){qs("b",[{x:sp.x,y:sp.y},f,col,cells==null?null:cells]);return _sb.apply(this,arguments);};
+ window.qfxApply=d=>{
+  if(!online||d.s===online.seat||mode!=="play"||!Array.isArray(d.a))return;
+  const a=d.a;window.qfxLive=1;
+  try{
+   if(d.w==="p"){puffQ(a[0]);render();return;}
+   if(d.w==="f"){fxD=a[4]||0;try{fxAdd(a[0],a[1],a[2],a[3]);}finally{fxD=0;}return;}
+   if(d.w==="b"){syBeam({x:a[0].x,y:a[0].y},a[1],a[2],a[3]);return;}
+   const sv=board[a[0]];board[a[0]]={t:a[3]||"soldier",pt:a[4]};window.gpFx=(d.w!=="u"&&a[5])?1:0;
+   try{(d.w==="u"?shootShu:shoot)(a[0],a[1],a[2]);}finally{board[a[0]]=sv;window.gpFx=0;}
+  }catch(e){}finally{window.qfxLive=0;}
+ };}
 
 
 // ===================== MODO CLÁSSICO: MAPA =====================
@@ -4548,7 +4568,7 @@ function lookBest(all,ps,es,Wt,bp){
  // efeitos visuais (tiro, shuriken, raio, caveira/dano, fumaça): gravados junto do quadro seguinte
  let fxQ=[];
  let fxOut=[],fxIn=false;
- const fxRec=(w,a)=>{if(replaying)return;if(!(rec||(clRec&&clRec.bs)))return;if(fxQ.length<80)fxQ.push([w,a]);if(!fxIn&&fxOut.length<80)fxOut.push([w,a]);};
+ const fxRec=(w,a)=>{if(replaying||window.qfxLive)return;if(!(rec||(clRec&&clRec.bs)))return;if(fxQ.length<80)fxQ.push([w,a]);if(!fxIn&&fxOut.length<80)fxOut.push([w,a]);};
  // online: efeitos do adversário chegam junto do estado e entram na gravação do replay
  window.trvFxOut=()=>{const o=fxOut;fxOut=[];return o.length?o:undefined;};
  window.trvFxIn=E=>{if(!Array.isArray(E))return;fxIn=true;try{E.slice(0,80).forEach(x=>{if(Array.isArray(x)&&typeof x[0]==="string"&&Array.isArray(x[1]))fxRec(x[0],x[1]);});}finally{fxIn=false;}};
@@ -4775,7 +4795,6 @@ function lookBest(all,ps,es,Wt,bp){
   }catch(e){}});
   if(E.some(x=>x[0]==="p"))render();
  }
- window.trvFxPlay=E=>{try{if(!replaying)playFx(E);}catch(e){}};
  async function play(g0){
   let g;try{g=await unpack(g0);}catch(e){alert("Não foi possível abrir este replay.");return;}
   if(!g||!g.fr||!g.fr.length)return;close();replaying=true;document.body.classList.add("rp");
