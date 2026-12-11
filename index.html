@@ -2165,9 +2165,9 @@ function chUi(){
  if(sp.t==="gronk")chBtn(row,"gkRockB",IMG.chRock,"Arremessar pedra",2,lk);
  if(D.fury)chBtn(row,"fury",IMG.chFury,"Strouble enfurecido",3,lk);
  if(D.shuriken)chBtn(row,"shuri",IMG.chShu,"Shuriken",1,lk);
- if(D.heal)chBtn(row,"heal",IMG.chHeal,"Recuperar vida",NAS_HC,lk);
  if(D.necro)chBtn(row,"revive",D.revN?IMG.chRevN:IMG.chRev,D.revN?"Reviver soldado":"Reviver",1,lk);
  if(D.ritual)chBtn(row,"ritual",IMG.chRit,"Ritual",NAS_RC,lk);
+ if(D.heal)chBtn(row,"heal",IMG.chHeal,"Recuperar vida",NAS_HC,lk);
  if(D.gun){chBtn(row,"gnLoadB",IMG.chBal,"Recarregar balote",3,lk);chBtn(row,"gnLoadG",IMG.chBago,"Recarregar bago",3,lk);}
  if(D.form2||D.mountT)chBtn(row,"mount",IMG.chDis,D.form2?"Desmontar":"Montar",3,lk);
  P.innerHTML="";if(!row.children.length){P.hidden=true;return;}P.hidden=false;P.appendChild(row);}
